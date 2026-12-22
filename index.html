@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090914">
+  <title>AI PartyBox</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">TOUCHLESS MUSIC EXPERIENCE</p>
+        <h1>AI <span>PARTYBOX</span></h1>
+      </div>
+      <div class="live-pill"><i></i><span id="systemStatus">OFFLINE</span></div>
+    </header>
+
+    <section class="camera-card">
+      <div class="camera-heading">
+        <div>
+          <h2>Gesture camera</h2>
+          <p>Keep one hand visible inside the frame</p>
+        </div>
+        <span class="camera-tag">FRONT CAMERA</span>
+      </div>
+      <div class="camera-stage" id="cameraStage">
+        <video id="camera" playsinline muted></video>
+        <canvas id="landmarkCanvas"></canvas>
+        <canvas id="drawCanvas"></canvas>
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          <div class="camera-icon">✋</div>
+          <strong>Camera is waiting</strong>
+          <span>Tap Start camera to begin</span>
+        </div>
+        <div class="camera-overlay">
+          <span id="gestureLabel">NO HAND</span>
+          <span id="confidenceLabel">--</span>
+        </div>
+      </div>
+      <div class="camera-actions">
+        <button class="button button-primary" id="startCamera">Start camera</button>
+        <button class="button button-quiet" id="stopCamera" disabled>Stop camera</button>
+      </div>
+      <p class="hint" id="cameraHint">Camera access requires HTTPS and your permission.</p>
+    </section>
+
+    <section class="now-playing panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">YOUR MUSIC</p>
+          <h2>Now playing</h2>
+        </div>
+        <span class="music-note">♫</span>
+      </div>
+      <div class="track-info">
+        <div class="album-art">♫</div>
+        <div class="track-copy">
+          <strong id="trackTitle">No track selected</strong>
+          <span id="trackSubtitle">Add a direct audio stream URL below</span>
+        </div>
+      </div>
+      <audio id="audio" preload="none"></audio>
+      <div class="progress-row">
+        <span id="currentTime">0:00</span>
+        <input id="seekBar" type="range" min="0" max="100" value="0" aria-label="Seek music">
+        <span id="duration">0:00</span>
+      </div>
+      <div class="player-controls">
+        <button class="control-button" id="previousTrack" aria-label="Previous track">|◀</button>
+        <button class="control-button control-main" id="playPause" aria-label="Play">▶</button>
+        <button class="control-button" id="nextTrack" aria-label="Next track">▶|</button>
+        <button class="control-button" id="stopMusic" aria-label="Stop">■</button>
+      </div>
+      <div class="volume-row">
+        <span>VOL</span>
+        <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
+        <span id="volumeValue">80%</span>
+      </div>
+      <p class="hint">On mobile Chrome, tap Play once to authorize audio. Gesture controls can then manage playback.</p>
+    </section>
+
+    <section class="panel playlist-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ONLINE AUDIO</p>
+          <h2>Playlist</h2>
+        </div>
+        <span class="track-count" id="trackCount">0 TRACKS</span>
+      </div>
+      <label class="field-label" for="trackUrl">Direct audio URL</label>
+      <input id="trackUrl" class="text-field" type="url" inputmode="url"
+             placeholder="https://example.com/song.mp3" autocomplete="url">
+      <label class="field-label" for="trackName">Track name (optional)</label>
+      <input id="trackName" class="text-field" type="text" placeholder="My favourite song">
+      <button class="button button-secondary full-width" id="addTrack">＋ Add to playlist</button>
+      <p class="hint">Use a direct HTTPS MP3, M4A, OGG or WAV audio URL. YouTube and Spotify page links are not direct audio URLs.</p>
+      <div class="playlist" id="playlist">
+        <p class="empty-playlist">Your playlist is empty.</p>
+      </div>
+    </section>
+
+    <section class="panel gesture-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">TOUCHLESS CONTROLS</p>
+          <h2>Gesture guide</h2>
+        </div>
+      </div>
+      <div class="gesture-grid">
+        <div class="gesture-item"><span>👍</span><div><strong>Thumbs up</strong><small>Play / Resume</small></div></div>
+        <div class="gesture-item"><span>🖐️</span><div><strong>Open palm</strong><small>Pause</small></div></div>
+        <div class="gesture-item"><span>✌️</span><div><strong>Two fingers</strong><small>Next track</small></div></div>
+        <div class="gesture-item"><span>☝️</span><div><strong>One finger</strong><small>Air drawing</small></div></div>
+        <div class="gesture-item"><span>🤟</span><div><strong>Three fingers</strong><small>Party mode</small></div></div>
+        <div class="gesture-item"><span>✊</span><div><strong>Fist</strong><small>Stop + clear drawing</small></div></div>
+      </div>
+      <div class="status-strip">
+        <div><span>DETECTED</span><strong id="detectedGesture">NO HAND</strong></div>
+        <div><span>ACTION</span><strong id="actionStatus">Waiting for hand</strong></div>
+        <div><span>FINGERS</span><strong id="fingerCount">0</strong></div>
+      </div>
+      <button class="button button-quiet full-width" id="clearDrawing">Clear air drawing</button>
+    </section>
+
+    <footer>AI PartyBox · Runs in your browser · Camera stays on this device</footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
