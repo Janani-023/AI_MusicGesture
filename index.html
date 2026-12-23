@@ -1,131 +1,636 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#090914">
-  <title>AI PartyBox</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI PartyBox</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #090b16;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  padding: 18px;
+}
+
+main {
+  width: 100%;
+  max-width: 650px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  color: #a78bfa;
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #a1a1aa;
+  margin-bottom: 20px;
+}
+
+.panel {
+  background: #171a2b;
+  padding: 16px;
+  border-radius: 16px;
+  margin-bottom: 15px;
+  border: 1px solid #30334a;
+}
+
+.camera {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #050611;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+video, canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+#overlay { pointer-events: none; }
+
+#cameraMessage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 20px;
+  color: #c4b5fd;
+}
+
+button, input {
+  width: 100%;
+  padding: 13px;
+  border-radius: 10px;
+  border: 0;
+  margin-top: 9px;
+  font-size: 15px;
+}
+
+button {
+  background: #7c3aed;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled { opacity: .5; }
+
+.secondary { background: #30334a; }
+.stop { background: #dc2626; }
+
+input {
+  background: #252940;
+  color: white;
+  border: 1px solid #454968;
+}
+
+.status {
+  color: #c4b5fd;
+  text-align: center;
+  padding: 10px;
+  font-weight: bold;
+}
+
+.gesture-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.gesture {
+  background: #252940;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.gesture strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #c4b5fd;
+}
+
+#trackName {
+  color: #a78bfa;
+  overflow-wrap: anywhere;
+}
+
+#drawingCanvas {
+  width: 100%;
+  height: 120px;
+  position: relative;
+  inset: auto;
+  transform: none;
+  background: #090b16;
+  border: 1px solid #30334a;
+  border-radius: 10px;
+}
+
+body.party {
+  background: #21102d;
+}
+
+@media (max-width: 400px) {
+  body { padding: 10px; }
+  .gesture-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
 </head>
+
 <body>
-  <main class="app-shell">
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">TOUCHLESS MUSIC EXPERIENCE</p>
-        <h1>AI <span>PARTYBOX</span></h1>
-      </div>
-      <div class="live-pill"><i></i><span id="systemStatus">OFFLINE</span></div>
-    </header>
+<main>
+  <h1>🎵 AI PartyBox</h1>
+  <div class="subtitle">Control music with your hand gestures</div>
 
-    <section class="camera-card">
-      <div class="camera-heading">
-        <div>
-          <h2>Gesture camera</h2>
-          <p>Keep one hand visible inside the frame</p>
-        </div>
-        <span class="camera-tag">FRONT CAMERA</span>
-      </div>
-      <div class="camera-stage" id="cameraStage">
-        <video id="camera" playsinline muted></video>
-        <canvas id="landmarkCanvas"></canvas>
-        <canvas id="drawCanvas"></canvas>
-        <div class="camera-placeholder" id="cameraPlaceholder">
-          <div class="camera-icon">✋</div>
-          <strong>Camera is waiting</strong>
-          <span>Tap Start camera to begin</span>
-        </div>
-        <div class="camera-overlay">
-          <span id="gestureLabel">NO HAND</span>
-          <span id="confidenceLabel">--</span>
-        </div>
-      </div>
-      <div class="camera-actions">
-        <button class="button button-primary" id="startCamera">Start camera</button>
-        <button class="button button-quiet" id="stopCamera" disabled>Stop camera</button>
-      </div>
-      <p class="hint" id="cameraHint">Camera access requires HTTPS and your permission.</p>
-    </section>
+  <section class="panel">
+    <h3>Camera</h3>
 
-    <section class="now-playing panel">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">YOUR MUSIC</p>
-          <h2>Now playing</h2>
-        </div>
-        <span class="music-note">♫</span>
-      </div>
-      <div class="track-info">
-        <div class="album-art">♫</div>
-        <div class="track-copy">
-          <strong id="trackTitle">No track selected</strong>
-          <span id="trackSubtitle">Add a direct audio stream URL below</span>
-        </div>
-      </div>
-      <audio id="audio" preload="none"></audio>
-      <div class="progress-row">
-        <span id="currentTime">0:00</span>
-        <input id="seekBar" type="range" min="0" max="100" value="0" aria-label="Seek music">
-        <span id="duration">0:00</span>
-      </div>
-      <div class="player-controls">
-        <button class="control-button" id="previousTrack" aria-label="Previous track">|◀</button>
-        <button class="control-button control-main" id="playPause" aria-label="Play">▶</button>
-        <button class="control-button" id="nextTrack" aria-label="Next track">▶|</button>
-        <button class="control-button" id="stopMusic" aria-label="Stop">■</button>
-      </div>
-      <div class="volume-row">
-        <span>VOL</span>
-        <input id="volume" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
-        <span id="volumeValue">80%</span>
-      </div>
-      <p class="hint">On mobile Chrome, tap Play once to authorize audio. Gesture controls can then manage playback.</p>
-    </section>
+    <div class="camera">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="overlay"></canvas>
+      <div id="cameraMessage">Tap Start Camera to begin</div>
+    </div>
 
-    <section class="panel playlist-panel">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">ONLINE AUDIO</p>
-          <h2>Playlist</h2>
-        </div>
-        <span class="track-count" id="trackCount">0 TRACKS</span>
-      </div>
-      <label class="field-label" for="trackUrl">Direct audio URL</label>
-      <input id="trackUrl" class="text-field" type="url" inputmode="url"
-             placeholder="https://example.com/song.mp3" autocomplete="url">
-      <label class="field-label" for="trackName">Track name (optional)</label>
-      <input id="trackName" class="text-field" type="text" placeholder="My favourite song">
-      <button class="button button-secondary full-width" id="addTrack">＋ Add to playlist</button>
-      <p class="hint">Use a direct HTTPS MP3, M4A, OGG or WAV audio URL. YouTube and Spotify page links are not direct audio URLs.</p>
-      <div class="playlist" id="playlist">
-        <p class="empty-playlist">Your playlist is empty.</p>
-      </div>
-    </section>
+    <button id="startCamera">Start Camera</button>
+    <button id="stopCamera" class="stop" disabled>Stop Camera</button>
+    <div id="status" class="status">Camera not started</div>
+    <div id="debug"></div>
+  </section>
 
-    <section class="panel gesture-panel">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">TOUCHLESS CONTROLS</p>
-          <h2>Gesture guide</h2>
-        </div>
-      </div>
-      <div class="gesture-grid">
-        <div class="gesture-item"><span>👍</span><div><strong>Thumbs up</strong><small>Play / Resume</small></div></div>
-        <div class="gesture-item"><span>🖐️</span><div><strong>Open palm</strong><small>Pause</small></div></div>
-        <div class="gesture-item"><span>✌️</span><div><strong>Two fingers</strong><small>Next track</small></div></div>
-        <div class="gesture-item"><span>☝️</span><div><strong>One finger</strong><small>Air drawing</small></div></div>
-        <div class="gesture-item"><span>🤟</span><div><strong>Three fingers</strong><small>Party mode</small></div></div>
-        <div class="gesture-item"><span>✊</span><div><strong>Fist</strong><small>Stop + clear drawing</small></div></div>
-      </div>
-      <div class="status-strip">
-        <div><span>DETECTED</span><strong id="detectedGesture">NO HAND</strong></div>
-        <div><span>ACTION</span><strong id="actionStatus">Waiting for hand</strong></div>
-        <div><span>FINGERS</span><strong id="fingerCount">0</strong></div>
-      </div>
-      <button class="button button-quiet full-width" id="clearDrawing">Clear air drawing</button>
-    </section>
+  <section class="panel">
+    <h3>Music Player</h3>
+    <div id="trackName">No song loaded</div>
 
-    <footer>AI PartyBox · Runs in your browser · Camera stays on this device</footer>
-  </main>
-  <script type="module" src="app.js"></script>
+    <input id="audioUrl" type="url"
+      placeholder="Paste a direct MP3 or audio URL">
+
+    <button id="addTrack">Add Song</button>
+    <button id="enableAudio" class="secondary">Enable Audio</button>
+
+    <audio id="audio" preload="none" playsinline></audio>
+
+    <button id="playButton">▶ Play</button>
+    <button id="pauseButton" class="secondary">⏸ Pause</button>
+    <button id="nextButton" class="secondary">⏭ Next Song</button>
+    <button id="previousButton" class="secondary">⏮ Previous Song</button>
+    <button id="stopButton" class="stop">⏹ Stop</button>
+
+    <label>Volume</label>
+    <input id="volume" type="range" min="0" max="1"
+      step="0.05" value="0.7">
+
+    <label>Seek</label>
+    <input id="seek" type="range" min="0" max="100" value="0">
+  </section>
+
+  <section class="panel">
+    <h3>Gesture Controls</h3>
+    <div class="gesture-grid">
+      <div class="gesture"><strong>👍 Thumbs Up</strong>Play / Resume</div>
+      <div class="gesture"><strong>🖐️ Open Palm</strong>Pause</div>
+      <div class="gesture"><strong>✌️ Two Fingers</strong>Next Song</div>
+      <div class="gesture"><strong>☝️ One Finger</strong>Air Drawing</div>
+      <div class="gesture"><strong>🤟 Three Fingers</strong>Party Mode</div>
+      <div class="gesture"><strong>✊ Fist</strong>Stop / Clear Drawing</div>
+    </div>
+    <p id="gestureStatus" class="status">Waiting for gesture</p>
+  </section>
+
+  <section class="panel">
+    <h3>Air Drawing</h3>
+    <canvas id="drawingCanvas" width="600" height="180"></canvas>
+    <button id="clearDrawing" class="secondary">Clear Drawing</button>
+  </section>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+
+const video = $("video");
+const overlay = $("overlay");
+const ctx = overlay.getContext("2d");
+const audio = $("audio");
+
+let stream = null;
+let landmarker = null;
+let running = false;
+let animationFrame = null;
+let lastDetection = 0;
+let lastGesture = "";
+let gestureStart = 0;
+let lastAction = 0;
+let currentGesture = "";
+let tracks = [];
+let trackIndex = 0;
+let drawing = false;
+let lastPoint = null;
+
+const DRAW = $("drawingCanvas");
+const drawCtx = DRAW.getContext("2d");
+
+const MODEL_URL =
+ "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+const WASM_URL =
+ "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+
+function status(message) {
+  $("status").textContent = message;
+}
+
+function showGesture(message) {
+  $("gestureStatus").textContent = message;
+}
+
+function clearOverlay() {
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+}
+
+function stopCamera() {
+  running = false;
+
+  if (animationFrame) {
+    cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+  }
+
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+
+  video.pause();
+  video.srcObject = null;
+  landmarker?.close();
+  landmarker = null;
+
+  $("cameraMessage").style.display = "grid";
+  $("cameraMessage").textContent = "Camera stopped";
+  $("startCamera").disabled = false;
+  $("stopCamera").disabled = true;
+
+  clearOverlay();
+  status("Camera stopped");
+  showGesture("Waiting for gesture");
+}
+
+async function loadHandTracker() {
+  const module = await import(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+  );
+
+  const vision = await module.FilesetResolver.forVisionTasks(WASM_URL);
+
+  try {
+    return await module.HandLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: MODEL_URL,
+        delegate: "GPU"
+      },
+      runningMode: "VIDEO",
+      numHands: 1
+    });
+  } catch (gpuError) {
+    console.warn("GPU unavailable. Trying CPU.", gpuError);
+
+    return await module.HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: MODEL_URL },
+      runningMode: "VIDEO",
+      numHands: 1
+    });
+  }
+}
+
+async function startCamera() {
+  if (running) return;
+
+  if (!window.isSecureContext ||
+      !navigator.mediaDevices?.getUserMedia) {
+    status("Use HTTPS in Chrome or Safari to access the camera.");
+    return;
+  }
+
+  $("startCamera").disabled = true;
+  status("Requesting camera permission...");
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: "user" },
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        frameRate: { ideal: 24, max: 30 }
+      }
+    });
+
+    video.srcObject = stream;
+    await video.play();
+
+    $("cameraMessage").style.display = "none";
+    status("Camera started. Loading AI model...");
+
+    overlay.width = video.videoWidth || 640;
+    overlay.height = video.videoHeight || 480;
+
+    landmarker = await loadHandTracker();
+
+    running = true;
+    $("stopCamera").disabled = false;
+    status("AI hand tracking active");
+    animationFrame = requestAnimationFrame(detectLoop);
+
+  } catch (error) {
+    console.error(error);
+
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+
+    video.srcObject = null;
+    $("startCamera").disabled = false;
+    $("cameraMessage").style.display = "grid";
+
+    status(
+      error.name === "NotAllowedError"
+        ? "Permission blocked. Allow camera in browser settings."
+        : error.name === "NotFoundError"
+        ? "No camera found."
+        : error.name === "NotReadableError"
+        ? "Camera is busy. Close other camera apps."
+        : "Startup error: " + error.message
+    );
+  }
+}
+
+function fingersUp(hand) {
+  // Landmark indices: thumb, index, middle, ring, pinky.
+  const tips = [4, 8, 12, 16, 20];
+  const pips = [3, 6, 10, 14, 18];
+
+  // Thumb is evaluated using horizontal distance.
+  const thumb = Math.abs(hand[4].x - hand[2].x) >
+                Math.abs(hand[3].x - hand[2].x) * 1.15;
+
+  const other = [1, 2, 3, 4].map(i =>
+    hand[tips[i]].y < hand[pips[i]].y
+  );
+
+  return [thumb, ...other];
+}
+
+function recognizeGesture(hand) {
+  const f = fingersUp(hand);
+  const count = f.filter(Boolean).length;
+
+  if (f[0] && count === 1) return "thumb";
+  if (count === 5) return "palm";
+  if (!f[0] && f[1] && f[2] && !f[3] && !f[4])
+    return "two";
+  if (!f[0] && f[1] && !f[2] && !f[3] && !f[4])
+    return "one";
+  if (count === 3) return "three";
+  if (count === 0) return "fist";
+
+  return "unknown";
+}
+
+function handleGesture(gesture, hand) {
+  const now = performance.now();
+
+  if (gesture !== lastGesture) {
+    lastGesture = gesture;
+    gestureStart = now;
+    return;
+  }
+
+  if (gesture === "unknown" ||
+      gesture === "palm" && currentGesture === "palm") return;
+
+  if (now - gestureStart < 850) return;
+  if (now - lastAction < 1100) return;
+
+  lastAction = now;
+  currentGesture = gesture;
+
+  switch (gesture) {
+    case "thumb":
+      audio.play().catch(() =>
+        status("Tap Play or Enable Audio once to allow playback.")
+      );
+      showGesture("👍 Play / Resume");
+      break;
+
+    case "palm":
+      audio.pause();
+      showGesture("🖐️ Paused");
+      break;
+
+    case "two":
+      nextTrack();
+      showGesture("✌️ Next Song");
+      break;
+
+    case "one":
+      drawFinger(hand);
+      showGesture("☝️ Air Drawing");
+      break;
+
+    case "three":
+      document.body.classList.toggle("party");
+      showGesture("🤟 Party Mode");
+      break;
+
+    case "fist":
+      audio.pause();
+      audio.currentTime = 0;
+      clearDrawing();
+      showGesture("✊ Stopped and drawing cleared");
+      break;
+  }
+}
+
+function drawFinger(hand) {
+  const point = hand[8];
+
+  const x = point.x * DRAW.width;
+  const y = point.y * DRAW.height;
+
+  if (lastPoint) {
+    drawCtx.beginPath();
+    drawCtx.moveTo(lastPoint.x, lastPoint.y);
+    drawCtx.lineTo(x, y);
+    drawCtx.strokeStyle = "#a78bfa";
+    drawCtx.lineWidth = 5;
+    drawCtx.lineCap = "round";
+    drawCtx.stroke();
+  }
+
+  lastPoint = { x, y };
+}
+
+function clearDrawing() {
+  drawCtx.clearRect(0, 0, DRAW.width, DRAW.height);
+  lastPoint = null;
+}
+
+function detectLoop() {
+  if (!running || !landmarker) return;
+
+  const now = performance.now();
+
+  if (video.readyState >= 2 && now - lastDetection > 100) {
+    lastDetection = now;
+
+    try {
+      const result = landmarker.detectForVideo(video, now);
+      clearOverlay();
+
+      if (result.landmarks?.length) {
+        const hand = result.landmarks[0];
+
+        // Draw detected landmarks.
+        for (const point of hand) {
+          ctx.beginPath();
+          ctx.arc(
+            point.x * overlay.width,
+            point.y * overlay.height,
+            4, 0, Math.PI * 2
+          );
+          ctx.fillStyle = "#a78bfa";
+          ctx.fill();
+        }
+
+        const gesture = recognizeGesture(hand);
+        $("debug").textContent = "Detected: " + gesture;
+
+        handleGesture(gesture, hand);
+      } else {
+        lastGesture = "";
+        lastPoint = null;
+        $("debug").textContent = "No hand detected";
+      }
+    } catch (error) {
+      console.error("Detection error", error);
+    }
+  }
+
+  animationFrame = requestAnimationFrame(detectLoop);
+}
+
+// Music controls
+function loadTrack(index) {
+  if (!tracks.length) return;
+
+  trackIndex = (index + tracks.length) % tracks.length;
+  audio.src = tracks[trackIndex];
+  $("trackName").textContent =
+    "Track " + (trackIndex + 1) + " / " + tracks.length;
+
+  audio.load();
+}
+
+function nextTrack() {
+  if (!tracks.length) return;
+  loadTrack(trackIndex + 1);
+  audio.play().catch(() => {});
+}
+
+function previousTrack() {
+  if (!tracks.length) return;
+  loadTrack(trackIndex - 1);
+  audio.play().catch(() => {});
+}
+
+$("addTrack").addEventListener("click", () => {
+  const url = $("audioUrl").value.trim();
+
+  if (!url) return;
+
+  try {
+    const parsed = new URL(url);
+    if (!["http:", "https:"].includes(parsed.protocol)) {
+      throw new Error("Invalid URL");
+    }
+  } catch {
+    status("Enter a valid HTTP or HTTPS audio URL.");
+    return;
+  }
+
+  tracks.push(url);
+  loadTrack(tracks.length - 1);
+  $("audioUrl").value = "";
+  status("Song added. Tap Enable Audio, then Play.");
+});
+
+$("enableAudio").addEventListener("click", async () => {
+  try {
+    audio.muted = false;
+    audio.volume = Number($("volume").value);
+    await audio.play();
+    status("Audio enabled");
+  } catch (error) {
+    status("Add a playable audio URL first, then tap Play.");
+  }
+});
+
+$("playButton").addEventListener("click", () => {
+  audio.play().catch(error => {
+    status("Playback failed. Check the audio URL and connection.");
+    console.error(error);
+  });
+});
+
+$("pauseButton").addEventListener("click", () => audio.pause());
+
+$("stopButton").addEventListener("click", () => {
+  audio.pause();
+  audio.currentTime = 0;
+});
+
+$("nextButton").addEventListener("click", nextTrack);
+$("previousButton").addEventListener("click", previousTrack);
+
+$("volume").addEventListener("input", event => {
+  audio.volume = Number(event.target.value);
+});
+
+audio.addEventListener("timeupdate", () => {
+  if (Number.isFinite(audio.duration) && audio.duration > 0) {
+    $("seek").value = audio.currentTime / audio.duration * 100;
+  }
+});
+
+$("seek").addEventListener("change", event => {
+  if (Number.isFinite(audio.duration)) {
+    audio.currentTime =
+      Number(event.target.value) / 100 * audio.duration;
+  }
+});
+
+audio.addEventListener("ended", nextTrack);
+
+$("startCamera").addEventListener("click", startCamera);
+$("stopCamera").addEventListener("click", stopCamera);
+$("clearDrawing").addEventListener("click", clearDrawing);
+
+window.addEventListener("pagehide", stopCamera);
+</script>
 </body>
 </html>
